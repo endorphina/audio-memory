@@ -1,2 +1,17 @@
-# audio-memory
-Offline-fähige PWA für ein Audio-Memory: QR-Karten scannen, Audios abspielen, aufnehmen, ZIP-Sets importieren und exportieren.
+# Audio-Memory
+
+Offline-fähige PWA ohne Backend: QR-Karten nacheinander scannen, zugeordnetes Audio sofort abspielen, Audio aufnehmen, ZIP-Sets importieren und exportieren.
+
+- Bis zu 64 Karten (32 Paare), Modus pro Set umschaltbar: gleiches Audio (`same`) oder zwei passende Audios (`pair`).
+- Rückmeldung: grüner Haken / rotes Kreuz.
+- Ziel: iPad (Safari/PWA), HTTPS erforderlich.
+- Lizenz: MIT
+
+## Entwicklung
+
+```
+npm install
+npm run dev
+```
+
+Set-Format: siehe [docs/SET-FORMAT.md](docs/SET-FORMAT.md)
