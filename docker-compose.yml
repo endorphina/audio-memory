@@ -8,7 +8,7 @@ services:
   audio-memory:
     build:
       # Baut direkt aus dem GitHub-Repository. Für lokale Änderungen: context: .
-      context: https://github.com/endorphina/audio-memory.git#main
+      context: . #https://github.com/endorphina/audio-memory.git#main
     image: audio-memory:latest
     container_name: audio-memory
     labels:
@@ -17,7 +17,6 @@ services:
       - "traefik.http.routers.${SERVICE}.tls=true"
       - "traefik.http.routers.${SERVICE}.entrypoints=web-secure"
       - "traefik.http.routers.${SERVICE}.tls.certresolver=${CERTRESOLVER}"
-      - "traefik.http.services.${SERVICE}.loadbalancer.server.port=5100"
       - "traefik.http.routers.${SERVICE}.tls.domains[0].main=*.${DOMAIN}"
       - "traefik.http.services.${SERVICE}.loadbalancer.passhostheader=true"
       - "traefik.http.routers.${SERVICE}.middlewares=compresstraefik"
@@ -34,4 +33,3 @@ services:
 networks:
   webproxy:
     external: true
-
