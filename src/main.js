@@ -35,6 +35,30 @@ async function refreshSets(selectId) {
   $('recBtn').disabled = sets.length === 0;
 }
 
+// Macht ein Set zum aktiven Set (Audios vorladen). Gibt false zurück, wenn es nicht existiert.
+async function activateSet(id) {
+  const set = await getSet(id);
+  if (!set) return false;
+  active = set;
+  $('status').textContent = 'Lade Audios ...';
+  const failed = await player.loadSet(set);
+  $('status').textContent = failed.length
+    ? `Nicht dekodierbar: ${failed.join(', ')}`
+    : `Bereit: ${set.name}`;
+  return true;
+}
+
+function stopScanner() {
+  if (scanner) scanner.stop();
+  scanner = null;
+  $('start').textContent = 'Scannen starten';
+}
+
+async function selectSet(id) {
+  await refreshSets(id);
+  if (scanner) await activateSet(id);
+}
+
 function onScan(result) {
   const now = Date.now();
   if (result.data === last.text && now - last.t < 1000) return;
@@ -49,12 +73,16 @@ function onScan(result) {
   show(ok, ok ? `Karte ${card.pair}${card.side}` : `Kein Audio für ${card.pair}${card.side}`);
 }
 
+$('sets').addEventListener('change', async () => {
+  if (scanner) await activateSet($('sets').value);
+});
+
 $('import').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
     const set = await importZip(file);
-    await refreshSets(set.id);
+    await selectSet(set.id);
     $('status').textContent = `Importiert: ${set.name}`;
   } catch (err) {
     $('status').textContent = `Import fehlgeschlagen: ${err.message}`;
@@ -78,7 +106,7 @@ $('newSet').addEventListener('click', async () => {
   if (!name || !name.trim()) return;
   const set = { id: newId(), name: name.trim(), mode: 'pair', pairs: [] };
   await saveSet(set, new Map());
-  await refreshSets(set.id);
+  await selectSet(set.id);
 });
 
 $('delete').addEventListener('click', async () => {
@@ -86,22 +114,21 @@ $('delete').addEventListener('click', async () => {
   if (id && confirm('Set wirklich löschen?')) {
     await deleteSet(id);
     await refreshSets();
+    if (scanner) {
+      const next = $('sets').value;
+      if (next) await activateSet(next);
+      else { stopScanner(); active = null; }
+    }
   }
 });
 
 $('start').addEventListener('click', async () => {
   if (scanner) {
-    scanner.stop();
-    scanner = null;
-    $('start').textContent = 'Scannen starten';
+    stopScanner();
     return;
   }
   player.unlock();
-  active = await getSet($('sets').value);
-  if (!active) return;
-  $('status').textContent = 'Lade Audios ...';
-  const failed = await player.loadSet(active);
-  $('status').textContent = failed.length ? `Nicht dekodierbar: ${failed.join(', ')}` : 'Bereit';
+  if (!(await activateSet($('sets').value))) return;
   scanner = new QrScanner($('cam'), onScan, {
     preferredCamera: 'environment',
     maxScansPerSecond: 15,
