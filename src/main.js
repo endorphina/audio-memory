@@ -1,10 +1,11 @@
 import QrScanner from 'qr-scanner';
-import { parseCode, audioKeyFor } from './model.js';
+import { parseCode, audioKeyFor, textFor } from './model.js';
 import { listSets, getSet, deleteSet, saveSet } from './db.js';
 import { importZip } from './importer.js';
 import { exportSet } from './exporter.js';
 import { Player } from './player.js';
 import { initRecording } from './recording.js';
+import { initTexts } from './texts.js';
 
 const $ = id => document.getElementById(id);
 const player = new Player();
@@ -47,6 +48,7 @@ async function activateSet(id) {
   const set = await getSet(id);
   if (!set) return false;
   active = set;
+  $('cardText').textContent = '';
   $('status').textContent = 'Lade Audios ...';
   const failed = await player.loadSet(set);
   $('status').textContent = failed.length
@@ -58,6 +60,7 @@ async function activateSet(id) {
 function stopScanner() {
   if (scanner) scanner.stop();
   scanner = null;
+  $('cardText').textContent = '';
   $('start').textContent = 'Scannen starten';
 }
 
@@ -72,12 +75,18 @@ function onScan(result) {
   last = { text: result.data, t: now };
   const card = parseCode(result.data);
   if (!card || !active) {
+    $('cardText').textContent = '';
     show(false, 'Unbekannte Karte');
     return;
   }
+  const label = `${card.pair}${card.side}`;
   const name = audioKeyFor(active, card.pair, card.side);
-  const ok = !!name && player.play(name);
-  show(ok, ok ? `Karte ${card.pair}${card.side}` : `Kein Audio für ${card.pair}${card.side}`);
+  const played = !!name && player.play(name);
+  const text = textFor(active, card.pair, card.side);
+  $('cardText').textContent = text;
+  if (played) show(true, `Karte ${label}`);
+  else if (text) show(true, `Karte ${label} (nur Text)`);
+  else show(false, `Kein Audio für ${label}`);
 }
 
 $('sets').addEventListener('change', async () => {
@@ -164,6 +173,13 @@ initRecording({
       active = set;
       await player.loadSet(active);
     }
+  }
+});
+
+initTexts({
+  onSaved: async set => {
+    await refreshSets(set.id);
+    if (scanner && active && active.id === set.id) active = set;
   }
 });
 

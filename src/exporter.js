@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 import { getSet, getAudio } from './db.js';
 
 const AUDIO_FIELDS = ['audio', 'audioA', 'audioB'];
-const EXTRA_FIELDS = ['image', 'text'];
+const EXTRA_FIELDS = ['image', 'text', 'textA', 'textB'];
 
 // Exportiert ein Set als ZIP (manifest.json + Audios im Originalformat).
 // iPad/iPhone: Teilen-Dialog, sonst normaler Download.

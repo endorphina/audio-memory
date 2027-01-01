@@ -10,6 +10,7 @@ const base = p => p.split('/').pop();
 const ext = n => n.split('.').pop().toLowerCase();
 const newId = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 const title = n => n.replace(/\.zip$/i, '');
+const hasText = p => ['text', 'textA', 'textB'].some(k => p[k]);
 
 function fromManifest(m, filename) {
   if (!Array.isArray(m.pairs)) throw new Error('manifest.json: pairs fehlt');
@@ -38,6 +39,7 @@ function fromNames(names, filename) {
 }
 
 // Unvollständige Paare (nur A oder nur B) sind erlaubt, referenzierte Dateien müssen aber existieren.
+// Paare ohne Audio sind erlaubt, wenn sie einen Text haben.
 function validate(set, files) {
   if (set.pairs.length < 1 || set.pairs.length > MAX_PAIRS)
     throw new Error(`Anzahl Paare muss 1 bis ${MAX_PAIRS} sein (gefunden: ${set.pairs.length})`);
@@ -45,7 +47,7 @@ function validate(set, files) {
     const mode = p.mode ?? set.mode;
     const fields = mode === 'same' ? ['audio'] : ['audioA', 'audioB'];
     const refs = fields.map(f => p[f]).filter(Boolean);
-    if (!refs.length)
+    if (!refs.length && !hasText(p))
       throw new Error(`Paar ${p.nr}: keine Audiodatei (Modus '${mode}' erwartet ${fields.join(' / ')})`);
     for (const f of refs)
       if (!files.has(f)) throw new Error(`Datei fehlt bei Paar ${p.nr}: ${f}`);

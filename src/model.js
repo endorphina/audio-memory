@@ -1,5 +1,6 @@
 // Datenmodell: Set -> Paare -> Karten (A/B). Modus 'same' oder 'pair'.
 // QR-Inhalt (universell, ohne Set-ID): "<nr>:<seite>", z. B. "017:A"
+// Text pro Karte: Paar-Felder textA / textB (Fallback: gemeinsames Feld text).
 
 export const MAX_PAIRS = 32; // 64 Karten
 
@@ -19,6 +20,13 @@ export function audioKeyFor(set, pair, side) {
   if (!p) return null;
   const mode = p.mode ?? set.mode;
   return mode === 'same' ? p.audio : (side === 'A' ? p.audioA : p.audioB);
+}
+
+// Liefert den Text einer Karte (leerer String, wenn keiner hinterlegt ist).
+export function textFor(set, pair, side) {
+  const p = set.pairs.find(x => x.nr === pair);
+  if (!p) return '';
+  return (side === 'A' ? p.textA : p.textB) ?? p.text ?? '';
 }
 
 // Zwei gescannte Karten passen zusammen: gleiche Nummer, verschiedene Seite.
