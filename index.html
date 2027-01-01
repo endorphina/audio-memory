@@ -3,53 +3,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
   <title>Audio-Memory</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; }
-    video { width: 100%; max-height: 50vh; background: #000; }
-    #feedback { font-size: 6rem; text-align: center; min-height: 8rem; }
-    #status { text-align: center; min-height: 1.5rem; }
-    button, select, input[type=number] { font-size: 1.2rem; padding: .8rem 1.2rem; margin: .3rem; }
-    input[type=number] { width: 5rem; }
-    section { border-top: 1px solid #ccc; margin-top: 1rem; padding-top: .5rem; }
+    :root {
+      --bg: #f2f4f7; --card: #ffffff; --text: #1c2430; --muted: #6b7688;
+      --line: #e1e5ec; --accent: #3b6ef5; --danger: #d64545;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10141b; --card: #1a2029; --text: #e9edf3; --muted: #98a2b3;
+        --line: #2a3340; --accent: #5b86ff; --danger: #ef6a6a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right))
+               max(1rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+    }
+    main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: .75rem; }
+    h1 { font-size: 1.15rem; margin: .2rem .25rem; letter-spacing: .02em; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .75rem; }
+    .sticky { position: sticky; top: 0; z-index: 5; }
+
+    select, input[type=number] {
+      font: inherit; font-size: 1rem; padding: .65rem .75rem; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    }
+    select { width: 100%; }
+    input[type=number] { width: 4.5rem; }
+
+    .stage {
+      position: relative; margin-top: .6rem; border-radius: 12px; overflow: hidden;
+      background: #000; height: clamp(140px, 24vh, 220px);
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #feedback {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 4.5rem; font-weight: 700; pointer-events: none;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, .6);
+    }
+    #status { min-height: 1.3rem; margin-top: .5rem; text-align: center; color: var(--muted); font-size: .9rem; }
+
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+    .btn {
+      font: inherit; font-size: 1rem; font-weight: 600; padding: .7rem 1rem; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--card); color: var(--text);
+      cursor: pointer; flex: 1 1 auto; text-align: center;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.danger { color: var(--danger); }
+    .btn:disabled { opacity: .45; cursor: default; }
+
+    details summary {
+      cursor: pointer; font-weight: 600; list-style: none; padding: .15rem 0;
+      display: flex; justify-content: space-between;
+    }
+    details summary::-webkit-details-marker { display: none; }
+    details summary::after { content: '+'; color: var(--muted); }
+    details[open] summary::after { content: '\2212'; }
+    label.field { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
+    audio { width: 100%; margin-top: .6rem; }
+    .sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
     [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <h1>Audio-Memory</h1>
-  <div>
-    <label>Set importieren (ZIP): <input id="import" type="file" accept=".zip,application/zip"></label>
-  </div>
-  <div>
-    <select id="sets"></select>
-    <button id="newSet">Neues Set</button>
-    <button id="export" disabled>Exportieren (ZIP)</button>
-    <button id="delete" disabled>Set löschen</button>
-  </div>
+  <main>
+    <h1>Audio-Memory</h1>
 
-  <section id="play">
-    <h2>Scannen</h2>
-    <button id="start" disabled>Scannen starten</button>
-    <button id="flip">Kamera: Rück</button>
-    <video id="cam" playsinline muted></video>
-    <div id="feedback"></div>
-  </section>
+    <section id="play" class="card sticky">
+      <select id="sets" aria-label="Set"></select>
+      <div class="stage">
+        <video id="cam" playsinline muted></video>
+        <div id="feedback"></div>
+      </div>
+      <div class="row">
+        <button id="start" class="btn primary" disabled>Scannen starten</button>
+        <button id="flip" class="btn">Kamera: Rück</button>
+      </div>
+      <div id="status"></div>
+    </section>
 
-  <section id="rec">
-    <h2>Aufnahme</h2>
-    <label>Paar <input id="recNr" type="number" min="1" max="32" value="1"></label>
-    <select id="recSide">
-      <option value="A">Karte A</option>
-      <option value="B">Karte B</option>
-      <option value="S">A und B (gleiches Audio)</option>
-    </select>
-    <button id="recBtn" disabled>Aufnahme starten</button>
-    <audio id="recPreview" controls hidden></audio>
-    <button id="recSave" hidden>Speichern</button>
-    <button id="recDiscard" hidden>Verwerfen</button>
-  </section>
+    <details class="card" id="manage">
+      <summary>Set verwalten</summary>
+      <div class="row">
+        <button id="newSet" class="btn">Neues Set</button>
+        <label class="btn" for="import">Importieren (ZIP)</label>
+        <input id="import" class="sr" type="file" accept=".zip,application/zip">
+        <button id="export" class="btn" disabled>Exportieren (ZIP)</button>
+        <button id="delete" class="btn danger" disabled>Set löschen</button>
+      </div>
+    </details>
 
-  <div id="status"></div>
+    <details class="card" id="rec">
+      <summary>Aufnahme</summary>
+      <div class="row">
+        <label class="field">Paar <input id="recNr" type="number" min="1" max="32" value="1"></label>
+        <select id="recSide" style="flex:1 1 10rem">
+          <option value="A">Karte A</option>
+          <option value="B">Karte B</option>
+          <option value="S">A und B (gleiches Audio)</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="recBtn" class="btn primary" disabled>Aufnahme starten</button>
+      </div>
+      <audio id="recPreview" controls hidden></audio>
+      <div class="row">
+        <button id="recSave" class="btn primary" hidden>Speichern</button>
+        <button id="recDiscard" class="btn" hidden>Verwerfen</button>
+      </div>
+    </details>
+  </main>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
