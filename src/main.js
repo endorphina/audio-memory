@@ -9,10 +9,17 @@ import { initRecording } from './recording.js';
 const $ = id => document.getElementById(id);
 const player = new Player();
 const newId = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
+const CAMERA_KEY = 'audio-memory.camera';
 let scanner = null;
 let active = null;
 let last = { text: '', t: 0 };
 let clearTimer = null;
+let facing = 'environment';
+try { if (localStorage.getItem(CAMERA_KEY) === 'user') facing = 'user'; } catch (e) { /* kein Speicher */ }
+
+function updateFlipLabel() {
+  $('flip').textContent = facing === 'user' ? 'Kamera: Front' : 'Kamera: Rück';
+}
 
 function show(ok, text) {
   const f = $('feedback');
@@ -77,6 +84,18 @@ $('sets').addEventListener('change', async () => {
   if (scanner) await activateSet($('sets').value);
 });
 
+$('flip').addEventListener('click', async () => {
+  facing = facing === 'user' ? 'environment' : 'user';
+  try { localStorage.setItem(CAMERA_KEY, facing); } catch (e) { /* kein Speicher */ }
+  updateFlipLabel();
+  if (!scanner) return;
+  try {
+    await scanner.setCamera(facing);
+  } catch (err) {
+    $('status').textContent = `Kamera-Wechsel fehlgeschlagen: ${err.message || err}`;
+  }
+});
+
 $('import').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -130,7 +149,7 @@ $('start').addEventListener('click', async () => {
   player.unlock();
   if (!(await activateSet($('sets').value))) return;
   scanner = new QrScanner($('cam'), onScan, {
-    preferredCamera: 'environment',
+    preferredCamera: facing,
     maxScansPerSecond: 15,
     returnDetailedScanResult: true
   });
@@ -148,5 +167,6 @@ initRecording({
   }
 });
 
+updateFlipLabel();
 refreshSets();
 if ('storage' in navigator && navigator.storage.persist) navigator.storage.persist();
