@@ -35,7 +35,7 @@ function onScan(result) {
   if (result.data === last.text && now - last.t < 1000) return;
   last = { text: result.data, t: now };
   const card = parseCode(result.data);
-  if (!card || !active || card.setId !== active.id) {
+  if (!card || !active) {
     show(false, 'Unbekannte Karte');
     return;
   }

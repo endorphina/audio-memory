@@ -5,16 +5,21 @@ meinset.zip
   manifest.json
   01A.mp3
   01B.mp3
-  02A.mp3
+  02.mp3
   ...
 ```
+
+## QR-Codes
+
+Die Karten sind universell und enthalten keine Set-ID: `<nr>:<seite>`, z. B. `001:A`, `001:B`, `017:A`.
+Welches Audio abgespielt wird, bestimmt das aktuell in der App gewählte Set.
 
 ## manifest.json
 
 ```json
 {
   "version": 1,
-  "id": "k3f9",
+  "id": "test01",
   "name": "Ja / Yes",
   "mode": "pair",
   "pairs": [
@@ -24,8 +29,11 @@ meinset.zip
 }
 ```
 
-- `mode`: `same` (A und B spielen dieselbe Datei) oder `pair` (zwei Dateien). Pro Paar überschreibbar.
+- `id`: optional, nur `a-z` und `0-9`. Interner Schlüssel im Browser-Speicher, nicht Teil der QR-Codes. Derselbe Wert beim erneuten Import überschreibt das vorhandene Set. Fehlt er oder ist er ungültig, wird eine zufällige ID vergeben.
+- `mode`: `same` (A und B spielen dieselbe Datei, Feld `audio`) oder `pair` (zwei Dateien, Felder `audioA` und `audioB`). Pro Paar überschreibbar.
+- `nr`: 1 bis 999, entspricht der Nummer im QR-Code.
 - Maximal 32 Paare (64 Karten).
 - Ohne Manifest: Dateinamen `NNA.ext` / `NNB.ext` (Modus `pair`) bzw. `NN.ext` (Modus `same`).
+- Dateinamen im Manifest sind case-sensitive; Ordner im ZIP werden ignoriert.
 - Aufnahmen bleiben im Originalformat (WebM/Opus oder MP4/AAC).
 - Optional pro Paar: `image`, `text` (Erweiterung).

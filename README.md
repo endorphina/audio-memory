@@ -3,8 +3,9 @@
 Offline-fähige PWA ohne Backend: QR-Karten nacheinander scannen, zugeordnetes Audio sofort abspielen, Audio aufnehmen, ZIP-Sets importieren und exportieren.
 
 - Bis zu 64 Karten (32 Paare), Modus pro Set umschaltbar: gleiches Audio (`same`) oder zwei passende Audios (`pair`).
-- Rückmeldung: grüner Haken / rotes Kreuz.
-- Ziel: iPad (Safari/PWA), HTTPS erforderlich.
+- Universelle QR-Codes im Format `001:A` und `001:B` (ohne Set-ID).
+- Rückmeldung: grüner Haken / roter Kreuz.
+- Ziel: iPad (Safari/PWA), HTTPS erforderlich (außer auf localhost).
 - Lizenz: MIT
 
 ## Entwicklung
