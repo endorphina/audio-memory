@@ -15,6 +15,15 @@ export async function saveSet(set, files) {
   await tx.done;
 }
 
+export async function saveRecording(set, name, blob, removeNames = []) {
+  const db = await dbp;
+  const tx = db.transaction(['sets', 'audio'], 'readwrite');
+  tx.objectStore('sets').put(set);
+  tx.objectStore('audio').put(blob, `${set.id}/${name}`);
+  for (const n of removeNames) tx.objectStore('audio').delete(`${set.id}/${n}`);
+  await tx.done;
+}
+
 export async function listSets() {
   return (await dbp).getAll('sets');
 }

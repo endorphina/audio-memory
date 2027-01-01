@@ -1,11 +1,13 @@
 import QrScanner from 'qr-scanner';
 import { parseCode, audioKeyFor } from './model.js';
-import { listSets, getSet, deleteSet } from './db.js';
+import { listSets, getSet, deleteSet, saveSet } from './db.js';
 import { importZip } from './importer.js';
 import { Player } from './player.js';
+import { initRecording } from './recording.js';
 
 const $ = id => document.getElementById(id);
 const player = new Player();
+const newId = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 let scanner = null;
 let active = null;
 let last = { text: '', t: 0 };
@@ -28,6 +30,7 @@ async function refreshSets(selectId) {
   if (selectId) sel.value = selectId;
   $('start').disabled = sets.length === 0;
   $('delete').disabled = sets.length === 0;
+  $('recBtn').disabled = sets.length === 0;
 }
 
 function onScan(result) {
@@ -55,6 +58,14 @@ $('import').addEventListener('change', async e => {
     $('status').textContent = `Import fehlgeschlagen: ${err.message}`;
   }
   e.target.value = '';
+});
+
+$('newSet').addEventListener('click', async () => {
+  const name = prompt('Name des neuen Sets:');
+  if (!name || !name.trim()) return;
+  const set = { id: newId(), name: name.trim(), mode: 'pair', pairs: [] };
+  await saveSet(set, new Map());
+  await refreshSets(set.id);
 });
 
 $('delete').addEventListener('click', async () => {
@@ -85,6 +96,16 @@ $('start').addEventListener('click', async () => {
   });
   await scanner.start();
   $('start').textContent = 'Scannen beenden';
+});
+
+initRecording({
+  onSaved: async set => {
+    await refreshSets(set.id);
+    if (scanner && active && active.id === set.id) {
+      active = set;
+      await player.loadSet(active);
+    }
+  }
 });
 
 refreshSets();

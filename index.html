@@ -9,7 +9,10 @@
     video { width: 100%; max-height: 50vh; background: #000; }
     #feedback { font-size: 6rem; text-align: center; min-height: 8rem; }
     #status { text-align: center; min-height: 1.5rem; }
-    button, select { font-size: 1.2rem; padding: .8rem 1.2rem; margin: .3rem; }
+    button, select, input[type=number] { font-size: 1.2rem; padding: .8rem 1.2rem; margin: .3rem; }
+    input[type=number] { width: 5rem; }
+    section { border-top: 1px solid #ccc; margin-top: 1rem; padding-top: .5rem; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -19,11 +22,31 @@
   </div>
   <div>
     <select id="sets"></select>
+    <button id="newSet">Neues Set</button>
     <button id="delete" disabled>Set löschen</button>
   </div>
-  <button id="start" disabled>Scannen starten</button>
-  <video id="cam" playsinline muted></video>
-  <div id="feedback"></div>
+
+  <section id="play">
+    <h2>Scannen</h2>
+    <button id="start" disabled>Scannen starten</button>
+    <video id="cam" playsinline muted></video>
+    <div id="feedback"></div>
+  </section>
+
+  <section id="rec">
+    <h2>Aufnahme</h2>
+    <label>Paar <input id="recNr" type="number" min="1" max="32" value="1"></label>
+    <select id="recSide">
+      <option value="A">Karte A</option>
+      <option value="B">Karte B</option>
+      <option value="S">A und B (gleiches Audio)</option>
+    </select>
+    <button id="recBtn" disabled>Aufnahme starten</button>
+    <audio id="recPreview" controls hidden></audio>
+    <button id="recSave" hidden>Speichern</button>
+    <button id="recDiscard" hidden>Verwerfen</button>
+  </section>
+
   <div id="status"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
