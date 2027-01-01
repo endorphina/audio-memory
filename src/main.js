@@ -2,6 +2,7 @@ import QrScanner from 'qr-scanner';
 import { parseCode, audioKeyFor } from './model.js';
 import { listSets, getSet, deleteSet, saveSet } from './db.js';
 import { importZip } from './importer.js';
+import { exportSet } from './exporter.js';
 import { Player } from './player.js';
 import { initRecording } from './recording.js';
 
@@ -30,6 +31,7 @@ async function refreshSets(selectId) {
   if (selectId) sel.value = selectId;
   $('start').disabled = sets.length === 0;
   $('delete').disabled = sets.length === 0;
+  $('export').disabled = sets.length === 0;
   $('recBtn').disabled = sets.length === 0;
 }
 
@@ -58,6 +60,17 @@ $('import').addEventListener('change', async e => {
     $('status').textContent = `Import fehlgeschlagen: ${err.message}`;
   }
   e.target.value = '';
+});
+
+$('export').addEventListener('click', async () => {
+  try {
+    const r = await exportSet($('sets').value);
+    $('status').textContent = r.cancelled
+      ? 'Export abgebrochen'
+      : `Exportiert: ${r.filename} (${r.count} Audios)`;
+  } catch (err) {
+    $('status').textContent = `Export fehlgeschlagen: ${err.message}`;
+  }
 });
 
 $('newSet').addEventListener('click', async () => {

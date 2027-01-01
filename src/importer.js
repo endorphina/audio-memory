@@ -37,14 +37,18 @@ function fromNames(names, filename) {
   return { id: newId(), name: title(filename), mode, pairs };
 }
 
+// Unvollständige Paare (nur A oder nur B) sind erlaubt, referenzierte Dateien müssen aber existieren.
 function validate(set, files) {
   if (set.pairs.length < 1 || set.pairs.length > MAX_PAIRS)
     throw new Error(`Anzahl Paare muss 1 bis ${MAX_PAIRS} sein (gefunden: ${set.pairs.length})`);
   for (const p of set.pairs) {
     const mode = p.mode ?? set.mode;
-    const need = mode === 'same' ? [p.audio] : [p.audioA, p.audioB];
-    for (const f of need)
-      if (!f || !files.has(f)) throw new Error(`Datei fehlt bei Paar ${p.nr}: ${f ?? '(kein Name)'}`);
+    const fields = mode === 'same' ? ['audio'] : ['audioA', 'audioB'];
+    const refs = fields.map(f => p[f]).filter(Boolean);
+    if (!refs.length)
+      throw new Error(`Paar ${p.nr}: keine Audiodatei (Modus '${mode}' erwartet ${fields.join(' / ')})`);
+    for (const f of refs)
+      if (!files.has(f)) throw new Error(`Datei fehlt bei Paar ${p.nr}: ${f}`);
   }
 }
 
