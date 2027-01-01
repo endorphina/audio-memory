@@ -1,0 +1,35 @@
+# Audio-Memory hinter Traefik.
+# Konfiguration über .env (Vorlage: .env.example).
+#
+# Deployment:  docker compose up -d --build
+# Update:      docker compose build --pull --no-cache && docker compose up -d
+
+services:
+  audio-memory:
+    build:
+      # Baut direkt aus dem GitHub-Repository. Für lokale Änderungen: context: .
+      context: https://github.com/endorphina/audio-memory.git#main
+    image: audio-memory:latest
+    container_name: audio-memory
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-proxy}
+      - traefik.http.routers.audio-memory.rule=Host(`${DOMAIN:?DOMAIN in .env setzen}`)
+      - traefik.http.routers.audio-memory.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.audio-memory.tls=true
+      - traefik.http.routers.audio-memory.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      - traefik.http.services.audio-memory.loadbalancer.server.port=8080
+      # Optional: Authentifizierung oder weitere Middlewares, z. B.
+      # - traefik.http.routers.audio-memory.middlewares=authelia@docker
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-proxy}
