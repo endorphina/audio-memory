@@ -24,6 +24,16 @@ export async function saveRecording(set, name, blob, removeNames = []) {
   await tx.done;
 }
 
+// Speichert das Set, neue Audiodateien und löscht veraltete Dateien in einer Transaktion.
+export async function saveSetFiles(set, files = new Map(), removeNames = []) {
+  const db = await dbp;
+  const tx = db.transaction(['sets', 'audio'], 'readwrite');
+  tx.objectStore('sets').put(set);
+  for (const [name, blob] of files) tx.objectStore('audio').put(blob, `${set.id}/${name}`);
+  for (const n of removeNames) if (!files.has(n)) tx.objectStore('audio').delete(`${set.id}/${n}`);
+  await tx.done;
+}
+
 export async function listSets() {
   return (await dbp).getAll('sets');
 }

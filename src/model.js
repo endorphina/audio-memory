@@ -3,6 +3,7 @@
 // Text pro Karte: Paar-Felder textA / textB (Fallback: gemeinsames Feld text).
 
 export const MAX_PAIRS = 32; // 64 Karten
+export const PAIR_FIELDS = ['audio', 'audioA', 'audioB', 'text', 'textA', 'textB'];
 
 export function parseCode(text) {
   const m = /^(\d{1,3})\s*:\s*([AB])$/i.exec(text.trim());
@@ -12,6 +13,15 @@ export function parseCode(text) {
 
 export function buildCode(pair, side) {
   return `${String(pair).padStart(3, '0')}:${side}`;
+}
+
+export function pairIsSame(set, p) {
+  return (p.mode ?? set.mode) === 'same';
+}
+
+// Entfernt ein Paar, das weder Audio noch Text enthält.
+export function dropIfEmpty(set, p) {
+  if (!PAIR_FIELDS.some(k => p[k])) set.pairs = set.pairs.filter(x => x !== p);
 }
 
 // Liefert den Dateinamen der Audiodatei einer Karte.

@@ -4,8 +4,7 @@ import { listSets, getSet, deleteSet, saveSet } from './db.js';
 import { importZip } from './importer.js';
 import { exportSet } from './exporter.js';
 import { Player } from './player.js';
-import { initRecording } from './recording.js';
-import { initTexts } from './texts.js';
+import { initEditor } from './recording.js';
 
 const $ = id => document.getElementById(id);
 const player = new Player();
@@ -13,6 +12,7 @@ const newId = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 const CAMERA_KEY = 'audio-memory.camera';
 let scanner = null;
 let active = null;
+let editor = null;
 let last = { text: '', t: 0 };
 let clearTimer = null;
 let facing = 'environment';
@@ -40,7 +40,7 @@ async function refreshSets(selectId) {
   $('start').disabled = sets.length === 0;
   $('delete').disabled = sets.length === 0;
   $('export').disabled = sets.length === 0;
-  $('recBtn').disabled = sets.length === 0;
+  if (editor) await editor.refresh();
 }
 
 // Macht ein Set zum aktiven Set (Audios vorladen). Gibt false zurück, wenn es nicht existiert.
@@ -166,20 +166,13 @@ $('start').addEventListener('click', async () => {
   $('start').textContent = 'Scannen beenden';
 });
 
-initRecording({
-  onSaved: async set => {
+editor = initEditor({
+  onSaved: async (set, audioChanged) => {
     await refreshSets(set.id);
     if (scanner && active && active.id === set.id) {
       active = set;
-      await player.loadSet(active);
+      if (audioChanged) await player.loadSet(active);
     }
-  }
-});
-
-initTexts({
-  onSaved: async set => {
-    await refreshSets(set.id);
-    if (scanner && active && active.id === set.id) active = set;
   }
 });
 
