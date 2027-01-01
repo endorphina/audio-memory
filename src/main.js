@@ -51,7 +51,7 @@ async function activateSet(id) {
   const failed = await player.loadSet(set);
   $('status').textContent = failed.length
     ? `Nicht dekodierbar: ${failed.join(', ')}`
-    : `Bereit: ${set.name}`;
+    : `Bereit: ${set.name} (Audio: ${player.state})`;
   return true;
 }
 
