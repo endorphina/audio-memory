@@ -27,7 +27,6 @@
     h1 { font-size: 1.15rem; margin: .2rem .25rem; letter-spacing: .02em; }
     h3 { font-size: 1.05rem; margin: .8rem 0 0; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .75rem; }
-    .sticky { position: sticky; top: 0; z-index: 5; }
 
     select, input[type=number], textarea {
       font: inherit; font-size: 1rem; padding: .65rem .75rem; border-radius: 10px;
@@ -105,7 +104,7 @@
   <main>
     <h1>Audio-Memory</h1>
 
-    <section id="play" class="card sticky">
+    <section id="play" class="card">
       <select id="sets" aria-label="Set"></select>
       <div class="stage">
         <video id="cam" playsinline muted></video>
