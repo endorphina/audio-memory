@@ -2,7 +2,8 @@ import { Recorder } from './recorder.js';
 import { getSet, getAudio, saveSetFiles } from './db.js';
 import { MAX_PAIRS, audioKeyFor, textFor, pairIsSame } from './model.js';
 import { assignAudio, removeAudio, audioName } from './cards.js';
-import { setText } from './texts.js';
+import { setText, setSharedText } from './texts.js';
+import { setStatus } from './status.js';
 import { initDropImport } from './dropimport.js';
 
 const $ = id => document.getElementById(id);
@@ -11,7 +12,7 @@ const MAX_SEC = 30;
 const IDLE_MS = 120000;
 
 // Karten-Editor: Übersichtsraster, Aufnahme, Anhören/Löschen, Text und Drop-Import.
-export function initEditor({ onSaved }) {
+export function initEditor({ onSaved, open }) {
   const rec = new Recorder();
   const listen = new Audio();
   let sel = { nr: 1, side: 'A' };
@@ -22,7 +23,7 @@ export function initEditor({ onSaved }) {
   let raf = 0;
   let hasAudio = false;
   let uiState = 'idle';
-  const status = t => { $('status').textContent = t; };
+  const status = t => setStatus(t);
   const currentSet = () => getSet($('sets').value);
   const nextCard = same => {
     if (!same && sel.side === 'A') return { nr: sel.nr, side: 'B' };
@@ -70,6 +71,12 @@ export function initEditor({ onSaved }) {
     }
   }
 
+  function updateHint() {
+    $('txtInput').placeholder = $('edSame').checked
+      ? 'Text für beide Karten (A und B)'
+      : 'Text der Karte (leer lassen zum Löschen)';
+  }
+
   async function refresh() {
     const set = await currentSet();
     const p = set ? set.pairs.find(x => x.nr === sel.nr) : null;
@@ -83,9 +90,11 @@ export function initEditor({ onSaved }) {
     if (p && (p.audio || p.audioA || p.audioB)) $('edSame').checked = pairIsSame(set, p);
     hasAudio = !!set && !!audioKeyFor(set, sel.nr, sel.side);
     $('edTitle').textContent = `Karte ${pad3(sel.nr)}:${sel.side}`;
+    $('editSet').textContent = set ? set.name : '';
     $('txtInput').value = set ? textFor(set, sel.nr, sel.side) : '';
     $('recBtn').disabled = !set;
     $('txtSave').disabled = !set;
+    updateHint();
     setUi(uiState);
   }
 
@@ -219,16 +228,23 @@ export function initEditor({ onSaved }) {
   $('txtSave').addEventListener('click', async () => {
     const set = await currentSet();
     if (!set) return;
+    const same = $('edSame').checked;
     const text = $('txtInput').value.trim();
-    if (!setText(set, sel.nr, sel.side, text)) {
+    const changed = same
+      ? setSharedText(set, sel.nr, text)
+      : setText(set, sel.nr, sel.side, text);
+    if (!changed) {
       status('Nichts zu speichern');
       return;
     }
     await saveSetFiles(set);
-    status(text ? `Text gespeichert: ${pad3(sel.nr)}:${sel.side}` : 'Text gelöscht');
+    if (!text) status('Text gelöscht');
+    else status(same ? `Text gespeichert: ${pad3(sel.nr)} (A und B)` : `Text gespeichert: ${pad3(sel.nr)}:${sel.side}`);
     await onSaved(set, false);
     await refresh();
   });
+
+  $('edSame').addEventListener('change', updateHint);
 
   $('nextBtn').addEventListener('click', () => {
     const n = nextCard($('edSame').checked);
@@ -240,23 +256,20 @@ export function initEditor({ onSaved }) {
     await refresh();
   });
 
-  $('rec').addEventListener('toggle', async () => {
-    if ($('rec').open) {
-      await refresh();
-    } else {
-      await abortRecording();
-      rec.close();
-    }
-  });
-
   buildGrid();
   initDropImport({
-    open: () => { $('rec').open = true; },
+    open,
     onSaved: async set => {
       await onSaved(set, true);
       await refresh();
     }
   });
   setUi('idle');
-  return { refresh };
+  return {
+    refresh,
+    leave: async () => {
+      await abortRecording();
+      rec.close();
+    }
+  };
 }

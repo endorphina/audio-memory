@@ -1,6 +1,7 @@
 import { getSet, saveSetFiles } from './db.js';
 import { MAX_PAIRS, audioKeyFor } from './model.js';
 import { assignAudio, audioName } from './cards.js';
+import { setStatus } from './status.js';
 
 const $ = id => document.getElementById(id);
 const MIME = {
@@ -35,7 +36,7 @@ function* freeSlots(set, used) {
 
 export function initDropImport({ onSaved, open }) {
   let items = [];
-  const status = t => { $('status').textContent = t; };
+  const status = t => setStatus(t);
 
   function render(set) {
     const rows = $('dropRows');

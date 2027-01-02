@@ -5,6 +5,8 @@ import { importZip } from './importer.js';
 import { exportSet } from './exporter.js';
 import { Player } from './player.js';
 import { initEditor } from './recording.js';
+import { initUi } from './ui.js';
+import { setStatus } from './status.js';
 
 const $ = id => document.getElementById(id);
 const player = new Player();
@@ -111,9 +113,9 @@ $('import').addEventListener('change', async e => {
   try {
     const set = await importZip(file);
     await selectSet(set.id);
-    $('status').textContent = `Importiert: ${set.name}`;
+    setStatus(`Importiert: ${set.name}`);
   } catch (err) {
-    $('status').textContent = `Import fehlgeschlagen: ${err.message}`;
+    setStatus(`Import fehlgeschlagen: ${err.message}`);
   }
   e.target.value = '';
 });
@@ -121,11 +123,11 @@ $('import').addEventListener('change', async e => {
 $('export').addEventListener('click', async () => {
   try {
     const r = await exportSet($('sets').value);
-    $('status').textContent = r.cancelled
+    setStatus(r.cancelled
       ? 'Export abgebrochen'
-      : `Exportiert: ${r.filename} (${r.count} Audios)`;
+      : `Exportiert: ${r.filename} (${r.count} Audios)`);
   } catch (err) {
-    $('status').textContent = `Export fehlgeschlagen: ${err.message}`;
+    setStatus(`Export fehlgeschlagen: ${err.message}`);
   }
 });
 
@@ -135,6 +137,7 @@ $('newSet').addEventListener('click', async () => {
   const set = { id: newId(), name: name.trim(), mode: 'pair', pairs: [] };
   await saveSet(set, new Map());
   await selectSet(set.id);
+  ui.showView('edit');
 });
 
 $('delete').addEventListener('click', async () => {
@@ -166,7 +169,16 @@ $('start').addEventListener('click', async () => {
   $('start').textContent = 'Scannen beenden';
 });
 
+const ui = initUi({
+  onView: v => {
+    if (v === 'edit') stopScanner();
+    if (!editor) return;
+    if (v === 'edit') editor.refresh(); else editor.leave();
+  }
+});
+
 editor = initEditor({
+  open: () => ui.showView('edit'),
   onSaved: async (set, audioChanged) => {
     await refreshSets(set.id);
     if (scanner && active && active.id === set.id) {
